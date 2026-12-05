@@ -183,7 +183,7 @@ def build(data, export_path, contacts, mobil):
     hn = [str(x or '').replace('\xa0', ' ').strip().lower() for x in allrows[0]]
     c_dt = next((i for i, x in enumerate(hn) if x.startswith('дата ввода')), None)
     c_tm = next((i for i, x in enumerate(hn) if x.startswith('время ввода')), None)
-    c_jr = next((i for i, x in enumerate(hn) if x.startswith('№ журнала') or x == 'номер журнала'), None)
+    c_jr = next((i for i, x in enumerate(hn) if x.startswith('№ журнала') or x == 'номер журнала' or x in ('путевой лист №', '№ путевого листа')), None)    # у выгрузки без «Даты ввода операции» самый свежий путевой лист = больший номер
     def _tm(v):
         if v is None or v == '': return None
         if hasattr(v, 'hour') and not hasattr(v, 'year'): return v.hour * 3600 + v.minute * 60 + getattr(v, 'second', 0)
@@ -215,8 +215,9 @@ def build(data, export_path, contacts, mobil):
         plate = str(r[cp]).strip(); pp = parse_plate(plate)
         names = [str(x).strip() for x in (r[c1], r[c2] if c2 is not None else None) if x and str(x).strip()]
         ek = entry_key(r)
-        pos = -ri if morning else ri       # одна и та же дата: утром (до 12:00) верхняя строка файла, после обеда - нижняя
-        k = (ek[0], ek[1], 1 if names else 0, pos) if ek[0] == 0 else (ek[0], 0, 1 if names else 0, pos)      # свежая дата, потом время; при равенстве - строка с водителем, потом больший № журнала
+        pos = -ri if morning else ri       # одна и та же дата: утром (до 12:00) верхняя строка файла; после обеда - больший № путевого листа (новая смена, не утренние водители), при равенстве - нижняя строка
+        jrk = 0 if morning else ek[3]
+        k = (ek[0], ek[1], 1 if names else 0, jrk, pos) if ek[0] == 0 else (ek[0], 0, 1 if names else 0, jrk, pos)      # свежая дата, потом время; при равенстве - строка с водителем, потом больший № журнала
         if plate in best and best[plate] > k: continue
         best[plate] = k
         inf = EP[plate] = {'pp': pp, 'status': set(), 'names': []}
