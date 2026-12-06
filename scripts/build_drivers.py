@@ -215,8 +215,8 @@ def build(data, export_path, contacts, mobil):
         plate = str(r[cp]).strip(); pp = parse_plate(plate)
         names = [str(x).strip() for x in (r[c1], r[c2] if c2 is not None else None) if x and str(x).strip()]
         ek = entry_key(r)
-        pos = -ri if morning else ri       # одна и та же дата: утром (до 12:00) верхняя строка файла; после обеда - больший № путевого листа (новая смена, не утренние водители), при равенстве - нижняя строка
-        jrk = 0 if morning else ek[3]
+        pos = -ri if morning else ri       # одна и та же дата: утром (до 12:00) меньший № путевого листа (прежние водители), после обеда - больший (новая смена); если № нет - утром верхняя строка, после обеда нижняя
+        jrk = -ek[3] if morning else ek[3]        # до 12:00 при дубле - старый путевой лист (те, кто выходил вчера/позавчера), после 12:00 - свежий (пересменка/перевахтовка)
         k = (ek[0], ek[1], 1 if names else 0, jrk, pos) if ek[0] == 0 else (ek[0], 0, 1 if names else 0, jrk, pos)      # свежая дата, потом время; при равенстве - строка с водителем, потом больший № журнала
         if plate in best and best[plate] > k: continue
         best[plate] = k
