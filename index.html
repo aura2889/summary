@@ -1371,7 +1371,7 @@ table tr.dvr td{border-top:0;padding-top:0}
     else if(list===undefined) h+='<div class="no">Водитель не найден<br><small>номера нет в экспорте путевых листов</small></div>';
     else if(!list.length) h+='<div class="no">Водитель не указан<br><small>в экспорте без водителя (ремонт / простой)</small></div>';
     else list.forEach(function(d){
-      h+='<div class="dr">'+esc(d.n)+(d.t?'<br>'+tel(d.t)+(d.t2?tel(d.t2):'')+(d.s?' <small style="opacity:.6">(общий номер)</small>':''):'')+'</div>';
+      h+='<div class="dr">'+esc(d.n)+(d.sh?' <small style="opacity:.65">('+d.sh+')</small>':'')+(d.t?'<br>'+tel(d.t)+(d.t2?tel(d.t2):'')+(d.s?' <small style="opacity:.6">(общий номер)</small>':''):'')+'</div>';
     });
     var _fi=fleetInfo(v.num); if(_fi) h+='<div class="pf" style="opacity:.75">'+_fi+'</div>';
     if(DRV&&DRV.date) h+='<div class="pf">по путевым листам на '+fmtDate(DRV.date)+'</div>';
@@ -1533,7 +1533,7 @@ table tr.dvr td{border-top:0;padding-top:0}
   function waVeh(i){
     var v=DATA.veh[i];if(!v)return '';var L=['🚗 *'+v.num+'*','📍 '+v.t+' · '+(DLB[v.dep]||v.dep)+' · '+waShift(v)];
     var list=DRV&&DRV.map?DRV.map[v.num]:undefined;
-    if(list&&list.length){L.push('','*👷 Водитель*');list.forEach(function(d){L.push('• '+d.n);if(d.t)L.push('• 📞 '+d.t+(d.t2?', '+d.t2:''))})}
+    if(list&&list.length){L.push('','*👷 Водитель*');list.forEach(function(d){L.push('• '+d.n+(d.sh?' ('+d.sh+')':''));if(d.t)L.push('• 📞 '+d.t+(d.t2?', '+d.t2:''))})}
     var fi=fleetInfo(v.num).replace(/&amp;/g,'&').replace(/ /g,' ');if(fi)L.push('','*ℹ️ Машина*','• '+fi.split(' · ').join('\n• '));
     L.push('','_на '+fmtDate(DATA.date)+'_');return L.join('\n');
   }
@@ -1835,7 +1835,7 @@ table tr.dvr td{border-top:0;padding-top:0}
       if(!DRV) h+='<div class="cn">Данные по водителям не загружены</div>';
       else if(list===undefined) h+='<div class="cn">Водитель не найден (номера нет в экспорте путевых листов)</div>';
       else if(!list.length) h+='<div class="cn">Водитель не указан (в экспорте без водителя)</div>';
-      else list.forEach(function(x){h+='<div class="cd"><b>'+esc(x.n)+'</b>'+(x.t?tel(x.t)+(x.t2?tel(x.t2):''):'')+(x.s?' <small style="opacity:.6">(общий номер)</small>':'')+'</div>'});
+      else list.forEach(function(x){h+='<div class="cd"><b>'+esc(x.n)+'</b>'+(x.sh?' <small style="opacity:.65">('+x.sh+')</small>':'')+(x.t?tel(x.t)+(x.t2?tel(x.t2):''):'')+(x.s?' <small style="opacity:.6">(общий номер)</small>':'')+'</div>'});
       var _f2=fleetInfo(v.num); if(_f2) h+='<div class="cn" style="opacity:.7;font-size:11px">'+_f2+'</div>';
       h+='</div>';
     });

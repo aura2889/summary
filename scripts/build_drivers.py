@@ -208,6 +208,19 @@ def build(data, export_path, contacts, mobil):
         except (TypeError, ValueError): return 0
     E = collections.defaultdict(list)
     EP = collections.OrderedDict(); best = {}
+    # --- смена по часам (день/ночь): 12 дневных часов = дневной водитель; есть ночные часы (в т.ч. переходящие) = ночной; по ~6+6 дневных = пересменка/перевахтовка
+    def _col(*names):
+        return next((i for i, x in enumerate(hn) if x in names), None)
+    ch_d, ch_n = _col('дневные часы 1'), _col('ночные часы 1')
+    ch_dp, ch_np = _col('дневные часы переходящий 1'), _col('ночные часы переходящий 1')
+    def _num(r, i):
+        try: return float(r[i] or 0) if i is not None and len(r) > i else 0
+        except (TypeError, ValueError): return 0
+    def kind_of(r):
+        if ch_d is None and ch_n is None: return 'H'
+        dh = _num(r, ch_d) + _num(r, ch_dp); nh = _num(r, ch_n) + _num(r, ch_np)
+        if dh + nh < 9: return 'H'          # полсмены (6 ч, в т.ч. 5+1) - пересменка/перевахтовка
+        return 'N' if nh > 0 else 'D'
     import datetime as _d
     _now = _d.datetime.utcnow() + _d.timedelta(hours=5)           # Актау/Актобе UTC+5
     morning = (_now.hour < 12) if not os.environ.get('EXPORT_PART') else os.environ['EXPORT_PART'] == 'morning'
@@ -217,13 +230,33 @@ def build(data, export_path, contacts, mobil):
         ek = entry_key(r)
         pos = -ri if morning else ri       # одна и та же дата: утром (до 12:00) меньший № путевого листа (прежние водители), после обеда - больший (новая смена); если № нет - утром верхняя строка, после обеда нижняя
         jrk = -ek[3] if morning else ek[3]        # до 12:00 при дубле - старый путевой лист (те, кто выходил вчера/позавчера), после 12:00 - свежий (пересменка/перевахтовка)
-        k = (ek[0], ek[1], 1 if names else 0, jrk, pos) if ek[0] == 0 else (ek[0], 0, 1 if names else 0, jrk, pos)      # свежая дата, потом время; при равенстве - строка с водителем, потом больший № журнала
-        if plate in best and best[plate] > k: continue
-        best[plate] = k
-        inf = EP[plate] = {'pp': pp, 'status': set(), 'names': []}
+        k = (ek[0], ek[1], 1 if names else 0, jrk, pos) if ek[0] == 0 else (ek[0], 0, 1 if names else 0, jrk, pos)      # свежая дата, потом время; при равенстве - строка с водителем, потом № путевого листа
+        kd = kind_of(r); bk = (plate, kd)
+        if bk in best and best[bk] > k: continue
+        best[bk] = k
+        inf = EP[bk] = {'pp': pp, 'status': set(), 'names': [], 'kind': kd}
         inf['status'].add(r[cs] if cs is not None else None)
         for n in names:
             if n not in inf['names']: inf['names'].append(n)
+    # итог по номеру: берём строки самой свежей даты; день (D) и ночь (N) - оба водителя; половинки смен (H, пересменка) - одна строка по правилу утро/после обеда
+    _by = collections.OrderedDict()
+    for (plate, kd), inf in EP.items(): _by.setdefault(plate, {})[kd] = inf
+    EP2 = collections.OrderedDict()
+    for plate, kinds in _by.items():
+        top = max(best[(plate, kd)][:2] for kd in kinds)
+        kinds = {kd: v for kd, v in kinds.items() if best[(plate, kd)][:2] == top}
+        if 'D' in kinds or 'N' in kinds: kinds.pop('H', None)
+        order = [kd for kd in ('D', 'N', 'H') if kd in kinds]
+        if len(order) == 1:
+            EP2[plate] = kinds[order[0]]
+        else:
+            m = {'pp': kinds[order[0]]['pp'], 'status': set(), 'names': [], 'sh': {}}
+            for kd in order:
+                m['status'] |= kinds[kd]['status']
+                for n in kinds[kd]['names']:
+                    if n not in m['names']: m['names'].append(n); m['sh'][n] = 'день' if kd == 'D' else 'ночь'
+            EP2[plate] = m
+    EP = EP2
     for plate, inf in EP.items():
         if inf['pp']:
             pref, dg, ser, _ = inf['pp']
@@ -251,6 +284,7 @@ def build(data, export_path, contacts, mobil):
         lst = []
         for nm in EP[plate]['names']:
             e = {'n': nm}
+            if EP[plate].get('sh', {}).get(nm): e['sh'] = EP[plate]['sh'][nm]
             r = phones_for(nm)
             if r:
                 if r[0]: e['t'] = r[0][0]
