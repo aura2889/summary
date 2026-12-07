@@ -248,9 +248,9 @@ def build(data, export_path, contacts, mobil):
         if 'D' in kinds or 'N' in kinds: kinds.pop('H', None)
         order = [kd for kd in ('D', 'N', 'H') if kd in kinds]
         if len(order) == 1:
-            EP2[plate] = kinds[order[0]]
+            EP2[plate] = dict(kinds[order[0]]); EP2[plate]['byk'] = {order[0]: kinds[order[0]]['names']}
         else:
-            m = {'pp': kinds[order[0]]['pp'], 'status': set(), 'names': [], 'sh': {}}
+            m = {'pp': kinds[order[0]]['pp'], 'status': set(), 'names': [], 'sh': {}, 'byk': {kd: kinds[kd]['names'] for kd in order}}
             for kd in order:
                 m['status'] |= kinds[kd]['status']
                 for n in kinds[kd]['names']:
@@ -261,7 +261,7 @@ def build(data, export_path, contacts, mobil):
         if inf['pp']:
             pref, dg, ser, _ = inf['pp']
             E[(pref, dg)].append((ser, plate))
-    res, ambig_plates = {}, []
+    res, ambig_plates, vsh = {}, [], {}
     for v in data['veh']:
         num = v['num']
         if num.startswith('60-') or '-' not in num: continue
@@ -277,14 +277,22 @@ def build(data, export_path, contacts, mobil):
             if not c: continue
             plate = c[0]
         if plate not in EP: continue
-        res[num] = plate
+        res[num] = plate; vsh[num] = (v.get('d', 0), v.get('n', 0))
     drv = {'date': data['date'], 'map': {}}
     miss_phone = []
     for num, plate in res.items():
         lst = []
-        for nm in EP[plate]['names']:
+        # по сводке диспетчера: машина только днём - дневной водитель (12 дн. часов), только ночью - ночной, день+ночь - оба; то, чего нет в своде, не пишем
+        byk = EP[plate].get('byk', {}); dsv, nsv = vsh.get(num, (0, 0))
+        if 'D' in byk and 'N' in byk and (dsv or nsv):
+            sel = (['D'] if dsv else []) + (['N'] if nsv else [])
+            nms = [n for kd in sel for n in byk[kd]]
+            tagged = dsv and nsv
+        else:
+            nms = EP[plate]['names']; tagged = True
+        for nm in nms:
             e = {'n': nm}
-            if EP[plate].get('sh', {}).get(nm): e['sh'] = EP[plate]['sh'][nm]
+            if tagged and EP[plate].get('sh', {}).get(nm): e['sh'] = EP[plate]['sh'][nm]
             r = phones_for(nm)
             if r:
                 if r[0]: e['t'] = r[0][0]
