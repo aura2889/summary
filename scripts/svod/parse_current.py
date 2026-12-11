@@ -94,6 +94,19 @@ def _norm_dept(raw, gar2=False):
     if u in ('ИГУ','ИГУОТР','ОГИР'): return 'ОГиР'
     if u.startswith('ЦПП-МПГУ') or u.startswith('МПГУ') or u=='ЦПП': return 'ЦПП'
     return s
+
+import json as _json
+def _plate_fixes(cfg):
+    """data/plate_fix.json: {"ГГГГ-ММ-ДД": {"РОЛЬ": {"20-3135": "35-3135"}}} - исправление ошибки диспетчера в номере (действует только в указанный день и только для его файла)"""
+    f=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','data','plate_fix.json')
+    if not os.path.exists(f) or not cfg.get('ref'): return {}
+    try: return _json.load(open(f,encoding='utf-8')).get(str(cfg['ref'])[:10],{}).get(cfg['key'],{})
+    except Exception: return {}
+def _apply_fix(s, fx):
+    t=s.strip()
+    for a,b in fx.items():
+        if re.match(r'^'+re.escape(a)+r'(?![\d])',t): return b+t[len(a):]
+    return s
 _KD=None
 def _is_place(name):
     """подпись внутри колонки, не похожая ни на один известный отдел (и не опечатка в нём) - это местность, куда направлена техника (Форт-Шевченко и т.п.)"""
@@ -109,6 +122,7 @@ def _is_place(name):
     return all(difflib.SequenceMatcher(None,nl,k.lower().replace(' ','')).ratio()<0.75 for k in _KD)
 
 def parse(cfg):
+    FX=_plate_fixes(cfg)
     wb=openpyxl.load_workbook(cfg['path']); ws=wb[cfg['sheet']]
     gar2=cfg.get('garazh2',False) or ('ГАРАЖ-2' in str(ws['L1'].value or '').upper().replace(' ',''))
     r0,r1=cfg['rows']; c0,c1=cfg['cols']
@@ -155,6 +169,7 @@ def parse(cfg):
             cell=ws.cell(r,c); v=cell.value
             if v is None: continue
             s=str(v)
+            if FX: s=_apply_fix(s,FX)
             if not s.strip(): continue
             if night_start and r==night_start: 
                 continue

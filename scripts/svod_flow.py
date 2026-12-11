@@ -288,6 +288,7 @@ def build(raw_dir, ref, fresh, out_dir, via=(), arr=None):
             if sh is None: continue
             cfg = dict(key=role, name=f'{spec["base"]} ({short})', path=path, sheet=sh, rows=spec['rows'], cols=spec['cols'], mode='day')
             if 'hrow' in spec: cfg['hrow'] = spec['hrow']
+            cfg['ref'] = ref
             _adapt(cfg, wbk[sh])
             out, exc, notes = PC.parse(cfg)
             if today and not out:
