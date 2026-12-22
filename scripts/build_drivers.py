@@ -182,6 +182,7 @@ def build(data, export_path, contacts, mobil):
     # Колонки ищем по заголовкам: порядок в выгрузке меняется.
     hn = [str(x or '').replace('\xa0', ' ').strip().lower() for x in allrows[0]]
     c_dt = next((i for i, x in enumerate(hn) if x.startswith('дата ввода')), None)
+    c_pl = next((i for i, x in enumerate(hn) if x == 'дата путевого листа'), None)       # только для сопоставления дня и ночи одной машины (дневной ПЛ вводят накануне вечером)
     c_tm = next((i for i, x in enumerate(hn) if x.startswith('время ввода')), None)
     c_jr = next((i for i, x in enumerate(hn) if x.startswith('№ журнала') or x == 'номер журнала' or x in ('путевой лист №', '№ путевого листа')), None)    # у выгрузки без «Даты ввода операции» самый свежий путевой лист = больший номер
     def _tm(v):
@@ -207,7 +208,7 @@ def build(data, export_path, contacts, mobil):
         try: return int(r[c_jr]) if c_jr is not None and r[c_jr] not in (None, '') else 0
         except (TypeError, ValueError): return 0
     E = collections.defaultdict(list)
-    EP = collections.OrderedDict(); best = {}
+    EP = collections.OrderedDict(); best = {}; PLD = {}
     # --- смена по часам (день/ночь): 12 дневных часов = дневной водитель; есть ночные часы (в т.ч. переходящие) = ночной; по ~6+6 дневных = пересменка/перевахтовка
     def _col(*names):
         return next((i for i, x in enumerate(hn) if x in names), None)
@@ -233,7 +234,7 @@ def build(data, export_path, contacts, mobil):
         k = (ek[0], ek[1], 1 if names else 0, jrk, pos) if ek[0] == 0 else (ek[0], 0, 1 if names else 0, jrk, pos)      # свежая дата, потом время; при равенстве - строка с водителем, потом № путевого листа
         kd = kind_of(r); bk = (plate, kd)
         if bk in best and best[bk] > k: continue
-        best[bk] = k
+        best[bk] = k; PLD[bk] = _dt(r[c_pl]) if c_pl is not None and len(r) > c_pl else None
         inf = EP[bk] = {'pp': pp, 'status': set(), 'names': [], 'kind': kd}
         inf['status'].add(r[cs] if cs is not None else None)
         for n in names:
@@ -243,8 +244,12 @@ def build(data, export_path, contacts, mobil):
     for (plate, kd), inf in EP.items(): _by.setdefault(plate, {})[kd] = inf
     EP2 = collections.OrderedDict()
     for plate, kinds in _by.items():
-        top = max(best[(plate, kd)][:2] for kd in kinds)
-        kinds = {kd: v for kd, v in kinds.items() if best[(plate, kd)][:2] == top}
+        if all(PLD.get((plate, kd)) for kd in kinds):      # день и ночь одной машины: сравниваем по дате путевого листа (дневной вводят накануне, ночной - в тот же день)
+            top = max(PLD[(plate, kd)] for kd in kinds)
+            kinds = {kd: v for kd, v in kinds.items() if PLD[(plate, kd)] == top}
+        else:
+            top = max(best[(plate, kd)][:2] for kd in kinds)
+            kinds = {kd: v for kd, v in kinds.items() if best[(plate, kd)][:2] == top}
         if 'D' in kinds or 'N' in kinds: kinds.pop('H', None)
         order = [kd for kd in ('D', 'N', 'H') if kd in kinds]
         if len(order) == 1:
