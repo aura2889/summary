@@ -312,7 +312,7 @@ def build(raw_dir, ref, fresh, out_dir, via=(), arr=None):
         if pl: warns.append('техника направлена в местность: ' + ', '.join(f'{d} ({sum(1 for x in ALL if x.get("place") and x["dept"] == d)} маш.)' for d in pl))
         nd = sorted({x['dept'] for x in ALL if not x.get('place')} - set(KNOWN['depts']) - {'ПЧ'})
         nc = sorted({x['code'] for x in ALL} - set(KNOWN['codes']))
-        if nd: errs.append('новый(е) отдел(ы): ' + ', '.join(nd) + ' (файлы: ' + ', '.join(sorted({x['src'] for x in ALL if x['dept'] in nd})) + ')')
+        if nd: warns.append('новый(е) отдел(ы) вне плана: ' + ', '.join(nd) + ' (файлы: ' + ', '.join(sorted({x['src'] for x in ALL if x['dept'] in nd})) + ') - показан(ы) отдельно жёлтым; если это другое написание известного отдела, сообщите - добавлю правило')      # 30.12: не блокируем сборку
         if nc: errs.append('новый(е) префикс(ы): ' + ', '.join(nc) + ' (' + ', '.join(sorted({x['plate'] for x in ALL if x['code'] in nc})[:6]) + ')')
     _pd = {}
     for x in ALL:
