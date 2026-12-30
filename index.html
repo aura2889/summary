@@ -78,7 +78,10 @@ main{padding:12px 12px 40px;max-width:760px;margin:0 auto}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:3px;margin:4px 0 12px}
 .seg button{flex:1;border:0;background:none;color:var(--muted);border-radius:8px;padding:8px;font:inherit;font-weight:600}
 .seg button.on{background:var(--brand2);color:#fff}
-.seg.s3 button{font-size:13px;padding:8px 2px}.seg.s4 button{font-size:13px;padding:8px 2px}
+.seg.s3 button{font-size:13px;padding:8px 2px}.seg.s4 button{font-size:13px;padding:8px 2px}.seg.s5 button{font-size:12.5px;padding:8px 1px}
+.bdg{display:inline-block;min-width:17px;padding:0 5px;margin-left:3px;border-radius:9px;background:#d92d20;color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:17px}
+.ck{border:1px solid var(--line);border-left:5px solid #d92d20;border-radius:10px;background:var(--card);padding:9px 12px;margin:0 0 8px;font-size:14px;line-height:1.4}
+.ck.w{border-left-color:#e0a800}.ck.m{border-left-color:var(--muted)}.ck small{color:var(--muted)}.ck b.n{color:#d92d20}
 .xlw{overflow:auto;max-height:calc(100vh - 170px);border:1px solid var(--line);border-radius:10px;background:var(--card);-webkit-overflow-scrolling:touch}
 .xlw.xall{overscroll-behavior:contain;position:sticky;top:calc(var(--hh) + 4px);max-height:calc(100vh - var(--hh) - 10px);scroll-margin-top:calc(var(--hh) + 4px)}
 .xl{border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:14px;width:max-content;min-width:100%}
@@ -105,7 +108,7 @@ main{padding:12px 12px 40px;max-width:760px;margin:0 auto}
 .xl thead th:nth-child(1),.xl thead th:nth-child(2){z-index:5;background:var(--brand)}
 .xl td.u{color:var(--ok);font-size:11px;font-weight:700;height:15px;padding-top:1px;padding-bottom:0;border-bottom:0}
 .xlw.xw{display:block;max-width:820px}.xlw.xw .xl{min-width:100%}.xl th.pl,.xl td.pl{min-width:0}.xl.xs th:nth-child(1),.xl.xs td.nm{position:sticky;left:0;min-width:92px;width:92px;max-width:92px;padding:3px 4px;z-index:2;border-right:2px solid var(--line)}.xl.xs th:nth-child(2){left:auto;min-width:0;width:auto;max-width:none;position:sticky;top:0}.xl tr.blk td.sep{border-top:2px solid var(--line)}
-@media (min-width:760px){.seg.s3{max-width:620px}.seg.s4{max-width:720px}}
+@media (min-width:760px){.seg.s3{max-width:620px}.seg.s4{max-width:720px}.seg.s5{max-width:860px}}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .card h3{margin:0 0 8px;font-size:15px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
@@ -814,9 +817,29 @@ table tr.dvr td{border-top:0;padding-top:0}
     h+='<tr class="blk"><td></td><td class="nm"><b>ИТОГО</b></td><td class="pl">'+P+'</td><td class="fa">'+F+'</td><td class="dv">'+xlDev(F-P)+'</td><td class="oqu">'+(O||'')+'</td>'+deps.map(function(d){return '<td class="v"><b>'+(tot[d]||'')+'</b></td>'}).join('')+'</tr>';
     return h+'</tbody></table></div><div class="empty" style="padding:6px;text-align:left"><small>Все типы техники по цехам (факт). День+ночь=всего. Нажмите на число - увидите машины; на минус - причину; на Оқу - машины в обучении.</small></div>';
   }
+  /* ---------- Проверка расхождений (анализ свода: вероятные ошибки диспетчеров) ---------- */
+  function chkN(){var c=DATA&&DATA.chk;return c?c.items.filter(function(i){return i.k!=='move'}).length:0}
+  function citsChk(){
+    var c=DATA.chk;
+    if(!c) return '<div class="empty">Для этого дня проверка не считалась</div>';
+    if(!c.days) return '<div class="empty">Мало прошлых дней для сравнения</div>';
+    var h='<div class="pw">Сравнение с обычным значением за последние '+c.days+' дн. (медиана) по каждой ячейке «цех × тип техники». Если так и должно быть (например, технику перевели) - ничего делать не нужно.</div>';
+    var it=c.items.filter(function(i){return i.k!=='move'}), mv=c.items.filter(function(i){return i.k==='move'});
+    if(!it.length) h+='<div class="ck w" style="border-left-color:#16a34a">Существенных расхождений не найдено ✓</div>';
+    it.forEach(function(i){
+      if(i.k==='total') h+='<div class="ck"><b>Общий факт '+i.now+'</b> <small>обычно около '+i.med+'. Проверьте, все ли файлы диспетчеров дошли</small></div>';
+      else if(i.k==='newdept') h+='<div class="ck w"><b>Новый отдел «'+esc(i.dep)+'»</b>: '+i.now+' маш. <small>показан отдельно жёлтым. Если это другое написание известного отдела - сообщите</small></div>';
+      else if(i.k==='drop') h+='<div class="ck"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: сегодня <b class="n">'+i.now+'</b>, обычно ~'+i.med+' <small>(вчера '+i.prev+')</small></div>';
+      else h+='<div class="ck w"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: сегодня <b>'+i.now+'</b>, обычно ~'+i.med+' <small>(вчера '+i.prev+') - резкий рост</small></div>';
+    });
+    if(mv.length){
+      h+='<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--muted);font-weight:600">Вероятные переносы между цехами ('+mv.length+')</summary><div style="margin-top:8px">'+mv.map(function(i){return '<div class="ck m"><b>'+esc(i.t)+'</b>: '+esc(i.dep)+' ~'+i.med+' → '+i.now+' <small>(больше в '+i.to.map(esc).join(', ')+')</small></div>'}).join('')+'</div></details>';
+    }
+    return h;
+  }
   function citsBody(){
     var D=DATA.daily;
-    var h=seg('data-csub',[['type','По технике'],['dep','План по цехам'],['pc','Для ПК'],['all','Все']],csub).replace('class="seg"','class="seg s4"');
+    var ckn=chkN(),h=seg('data-csub',[['type','По технике'],['dep','План по цехам'],['pc','Для ПК'],['all','Все'],['chk','Проверка'+(ckn?'<i class="bdg">'+ckn+'</i>':'')]],csub).replace('class="seg"','class="seg s5"');
     if(cq.trim()) return h+viewSearch(cq.trim(),[],true);
     if(csub==='type'){
       h+='<div class="pq" style="grid-template-columns:repeat('+(D.rows.length>10?Math.ceil(D.rows.length/2):D.rows.length)+',minmax(0,1fr))">'+D.rows.map(function(r,ri){return '<button class="pqb" data-cgo="'+ri+'">'+esc(r.p||PBYN[r.name]||'?')+'</button>'}).join('')+'</div>';
@@ -842,6 +865,8 @@ table tr.dvr td{border-top:0;padding-top:0}
       h+='</div>';
     }else if(csub==='pc'){
       h+=citsPC();
+    }else if(csub==='chk'){
+      h+=citsChk();
     }else if(csub==='all'){
       h+=citsAll();
     }else{

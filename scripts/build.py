@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import openpyxl
 from svod2json import convert
-import build_drivers, make_mobil, repair, svod_flow, make_phonebook
+import build_drivers, make_mobil, repair, svod_flow, make_phonebook, anomalies
 
 KEEP_DAYS = 365
 INP = os.path.join(ROOT, 'input'); ARC = os.path.join(ROOT, 'archive')
@@ -61,6 +61,8 @@ def aq_today():
 def publish(data, drv, svod_file):
     """кладёт день в архив, обновляет индекс дат и «сегодня» для сайта"""
     date = data['date']; day = os.path.join(ARC, date)
+    try: data['chk'] = anomalies.compute(data, ARC)
+    except Exception as e: say(f'⚠ проверка расхождений не посчитана: {e}')
     dump(data, os.path.join(day, 'data.json'))
     if drv is not None: dump(drv, os.path.join(day, 'drivers.json'))
     if svod_file:
