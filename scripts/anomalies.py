@@ -6,22 +6,23 @@ HIST = 14       # сколько прошлых дней берём для «о�
 MINH = 5        # меньше стольких дней истории - не проверяем
 
 def _cells(data):
-    out = {}; names = {}
+    out = {}; names = {}; night = {}
     for t in data.get('types', []):
         names[t['p']] = t['name']
         for dep, v in (t.get('dp') or {}).items():
-            out[(t['p'], dep)] = (v[0] or 0) + (v[1] or 0)
-    return out, names
+            out[(t['p'], dep)] = (v[0] or 0) + (v[1] or 0); night[(t['p'], dep)] = v[1] or 0
+    return out, names, night
 
 def compute(data, arc):
     date = data['date']
     days = sorted((d for d in os.listdir(arc) if len(d) == 10 and d < date and os.path.exists(os.path.join(arc, d, 'data.json'))), reverse=True)[:HIST] if os.path.isdir(arc) else []
-    hist = []
+    hist = []; hnight = []
     for d in days:
-        try: hist.append(_cells(json.load(open(os.path.join(arc, d, 'data.json'), encoding='utf-8')))[0])
+        try:
+            c_ = _cells(json.load(open(os.path.join(arc, d, 'data.json'), encoding='utf-8'))); hist.append(c_[0]); hnight.append(c_[2])
         except Exception: pass
     if len(hist) < MINH: return {'v': 1, 'days': len(hist), 'items': []}
-    now, names = _cells(data)
+    now, names, nnow = _cells(data)
     keys = set(now) | {k for h in hist for k in h}
     med = {k: statistics.median([h.get(k, 0) for h in hist]) for k in keys}
     prev = {k: hist[0].get(k, 0) for k in keys}
@@ -41,12 +42,19 @@ def compute(data, arc):
     for k, n, m in jumps:
         if any(i['p'] == k[0] and i['k'] == 'move' for i in items): continue
         items.append({'k': 'jump', 'p': k[0], 't': names.get(k[0], k[0]), 'dep': k[1], 'now': n, 'med': round(m), 'prev': prev[k], 'to': []})
-    for d in data.get('nd') or []:
-        items.append({'k': 'newdept', 'dep': d, 'now': sum(v['d'] + v['n'] for v in data.get('veh', []) if v['dep'] == d)})
+    # ночь не в тему: обычно в ячейке ночи нет (редко бывает), а сегодня есть - часто забытая/лишняя «н» или «д/н» у диспетчера;
+    # и наоборот: обычно ночь стабильно есть, а сегодня её нет
+    for k in keys:
+        nn = nnow.get(k, 0); hn = [h.get(k, 0) for h in hnight]; hm = statistics.median(hn); rare = sum(1 for x in hn if x > 0)
+        veh = sorted(v['num'] for v in data.get('veh', []) if v['p'] == k[0] and v['dep'] == k[1] and v.get('n'))
+        if nn >= 1 and hm == 0 and rare <= 2:
+            items.append({'k': 'night', 'p': k[0], 't': names.get(k[0], k[0]), 'dep': k[1], 'now': nn, 'med': 0, 'prev': hnight[0].get(k, 0), 'veh': veh[:6]})
+        elif hm >= 2 and nn == 0:
+            items.append({'k': 'nogo', 'p': k[0], 't': names.get(k[0], k[0]), 'dep': k[1], 'now': 0, 'med': round(hm), 'prev': hnight[0].get(k, 0)})
     tf = [h for h in (json.load(open(os.path.join(arc, d, 'data.json'), encoding='utf-8')).get('totals', {}).get('fact') for d in days) if h]
     if len(tf) >= MINH:
         mf = statistics.median(tf); nf = data.get('totals', {}).get('fact', 0)
         if abs(nf - mf) >= 25: items.append({'k': 'total', 'now': nf, 'med': round(mf)})
-    order = {'total': 0, 'newdept': 1, 'drop': 2, 'jump': 3, 'move': 4}
+    order = {'total': 0, 'drop': 1, 'night': 2, 'nogo': 3, 'jump': 4, 'move': 5}
     items.sort(key=lambda i: (order[i['k']], -(i.get('med', 0) - i.get('now', 0))))
     return {'v': 1, 'days': len(hist), 'items': items}

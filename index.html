@@ -818,17 +818,18 @@ table tr.dvr td{border-top:0;padding-top:0}
     return h+'</tbody></table></div><div class="empty" style="padding:6px;text-align:left"><small>Все типы техники по цехам (факт). День+ночь=всего. Нажмите на число - увидите машины; на минус - причину; на Оқу - машины в обучении.</small></div>';
   }
   /* ---------- Проверка расхождений (анализ свода: вероятные ошибки диспетчеров) ---------- */
-  function chkN(){var c=DATA&&DATA.chk;return c?c.items.filter(function(i){return i.k!=='move'}).length:0}
+  function chkN(){var c=DATA&&DATA.chk;return c?c.items.filter(function(i){return i.k!=='move'&&i.k!=='newdept'}).length:0}
   function citsChk(){
     var c=DATA.chk;
     if(!c) return '<div class="empty">Для этого дня проверка не считалась</div>';
     if(!c.days) return '<div class="empty">Мало прошлых дней для сравнения</div>';
-    var h='<div class="pw">Сравнение с обычным значением за последние '+c.days+' дн. (медиана) по каждой ячейке «цех × тип техники». Если так и должно быть (например, технику перевели) - ничего делать не нужно.</div>';
-    var it=c.items.filter(function(i){return i.k!=='move'}), mv=c.items.filter(function(i){return i.k==='move'});
+    var h='<div class="pw">Сравнение с обычным значением за последние '+c.days+' дн. (медиана) по каждой ячейке «цех × тип техники». Новые отделы здесь не показываются - они видны жёлтыми ячейками. Если так и должно быть (например, технику перевели) - ничего делать не нужно.</div>';
+    var it=c.items.filter(function(i){return i.k!=='move'&&i.k!=='newdept'}), mv=c.items.filter(function(i){return i.k==='move'});
     if(!it.length) h+='<div class="ck w" style="border-left-color:#16a34a">Существенных расхождений не найдено ✓</div>';
     it.forEach(function(i){
       if(i.k==='total') h+='<div class="ck"><b>Общий факт '+i.now+'</b> <small>обычно около '+i.med+'. Проверьте, все ли файлы диспетчеров дошли</small></div>';
-      else if(i.k==='newdept') h+='<div class="ck w"><b>Новый отдел «'+esc(i.dep)+'»</b>: '+i.now+' маш. <small>показан отдельно жёлтым. Если это другое написание известного отдела - сообщите</small></div>';
+      else if(i.k==='night') h+='<div class="ck"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: ночь <b class="n">'+i.now+'</b>, обычно ночи нет <small>'+(i.veh&&i.veh.length?'('+i.veh.map(esc).join(', ')+') ':'')+'- возможно, лишняя «н» или «д/н»</small></div>';
+      else if(i.k==='nogo') h+='<div class="ck w"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: ночи нет, обычно ~'+i.med+' <small>(вчера '+i.prev+') - возможно, забыли «н»</small></div>';
       else if(i.k==='drop') h+='<div class="ck"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: сегодня <b class="n">'+i.now+'</b>, обычно ~'+i.med+' <small>(вчера '+i.prev+')</small></div>';
       else h+='<div class="ck w"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: сегодня <b>'+i.now+'</b>, обычно ~'+i.med+' <small>(вчера '+i.prev+') - резкий рост</small></div>';
     });
