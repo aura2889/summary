@@ -250,12 +250,13 @@ def build(data, export_path, contacts, mobil):
         else:
             top = max(best[(plate, kd)][:2] for kd in kinds)
             kinds = {kd: v for kd, v in kinds.items() if best[(plate, kd)][:2] == top}
+        allk = dict(kinds)
         if 'D' in kinds or 'N' in kinds: kinds.pop('H', None)
         order = [kd for kd in ('D', 'N', 'H') if kd in kinds]
         if len(order) == 1:
-            EP2[plate] = dict(kinds[order[0]]); EP2[plate]['byk'] = {order[0]: kinds[order[0]]['names']}
+            EP2[plate] = dict(kinds[order[0]]); EP2[plate]['byk'] = {kd: allk[kd]['names'] for kd in ('D', 'N', 'H') if kd in allk}
         else:
-            m = {'pp': kinds[order[0]]['pp'], 'status': set(), 'names': [], 'sh': {}, 'byk': {kd: kinds[kd]['names'] for kd in order}}
+            m = {'pp': kinds[order[0]]['pp'], 'status': set(), 'names': [], 'sh': {}, 'byk': {kd: allk[kd]['names'] for kd in ('D', 'N', 'H') if kd in allk}}
             for kd in order:
                 m['status'] |= kinds[kd]['status']
                 for n in kinds[kd]['names']:
@@ -289,15 +290,25 @@ def build(data, export_path, contacts, mobil):
         lst = []
         # по сводке диспетчера: машина только днём - дневной водитель (12 дн. часов), только ночью - ночной, день+ночь - оба; то, чего нет в своде, не пишем
         byk = EP[plate].get('byk', {}); dsv, nsv = vsh.get(num, (0, 0))
-        if 'D' in byk and 'N' in byk and (dsv or nsv):
-            sel = (['D'] if dsv else []) + (['N'] if nsv else [])
-            nms = [n for kd in sel for n in byk[kd]]
-            tagged = dsv and nsv
+        shmap = {}
+        if len(byk) >= 2 and (dsv or nsv):
+            # в экспорте у машины несколько строк: день = строка с 12 дн. часами (D), иначе полусмена 6 ч (H); ночь = строка с ночными часами (N).
+            # Ночного водителя на дневную машину не ставим (и наоборот: дневного на ночную только если нет ночной строки)
+            day_n = byk.get('D') or byk.get('H') or []
+            night_n = byk.get('N') or ([] if dsv else (byk.get('H') or []))
+            nms = []
+            if dsv:
+                for n in day_n:
+                    if n not in nms: nms.append(n); shmap[n] = 'день'
+            if nsv:
+                for n in night_n:
+                    if n not in nms: nms.append(n); shmap[n] = 'ночь'
+            tagged = bool(dsv and nsv)
         else:
-            nms = EP[plate]['names']; tagged = True
+            nms = EP[plate]['names']; tagged = True; shmap = EP[plate].get('sh', {})
         for nm in nms:
             e = {'n': nm}
-            if tagged and EP[plate].get('sh', {}).get(nm): e['sh'] = EP[plate]['sh'][nm]
+            if tagged and shmap.get(nm): e['sh'] = shmap[nm]
             r = phones_for(nm)
             if r:
                 if r[0]: e['t'] = r[0][0]
