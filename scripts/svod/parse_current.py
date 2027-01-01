@@ -126,6 +126,11 @@ def parse(cfg):
     wb=openpyxl.load_workbook(cfg['path']); ws=wb[cfg['sheet']]
     gar2=cfg.get('garazh2',False) or ('ГАРАЖ-2' in str(ws['L1'].value or '').upper().replace(' ',''))
     r0,r1=cfg['rows']; c0,c1=cfg['cols']
+    # список машин мог вырасти ниже заданной границы строк - продолжаем, пока в следующей строке есть номера машин (иначе хвост молча терялся)
+    _pl=lambda v: isinstance(v,str) and re.match(r'\s*\d{2}(\.\d)?\s*[-–]\s*\S',v) is not None
+    r1_cfg=r1
+    if cfg.get('mode')!='block':
+        while r1<ws.max_row and any(_pl(ws.cell(r1+1,c).value) for c in range(c0,c1+1)): r1+=1
     merged={}
     for mr in ws.merged_cells.ranges:
         for c in range(mr.min_col,mr.max_col+1):

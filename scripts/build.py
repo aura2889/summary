@@ -5,7 +5,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import openpyxl
 from svod2json import convert
-import build_drivers, make_mobil, repair, svod_flow, make_phonebook, anomalies
+import build_drivers, make_mobil, repair, svod_flow, make_phonebook, anomalies, pickups
 
 KEEP_DAYS = 365
 INP = os.path.join(ROOT, 'input'); ARC = os.path.join(ROOT, 'archive')
@@ -77,6 +77,8 @@ def publish(data, drv, svod_file):
     if dates[0] == date:
         dump(data, os.path.join(ROOT, 'data.json'))
         if drv is not None: dump(drv, os.path.join(ROOT, 'drivers.json'))
+        try: dump(pickups.compute(data), os.path.join(ROOT, 'pickups.json'))
+        except Exception as e: say(f'⚠ анализ пикапов не посчитан: {e}')
         say(f'Сайт обновлён на {date}')
     else:
         say(f'Загружен более старый день {date}; на сайте остаётся {dates[0]}')
