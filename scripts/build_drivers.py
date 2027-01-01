@@ -11,10 +11,14 @@ def is_mob(num):
     d = re.sub(r'\D', '', str(num))
     return len(d) == 11 and d[0] == '8' and d[1] == '7' and d[2] in '04567'
 
+BLOCK = set()
 OVR = {}
 def load_override(root):
     """data/phone_override.json: {"ФИО": ["8 7XX XXX XX XX", ...]} - эти номера ставятся первыми"""
-    OVR.clear()
+    OVR.clear(); BLOCK.clear()
+    try:      # data/phone_block.json: неактуальные номера - не показываем нигде
+        BLOCK.update(re.sub(r'\D', '', x) for x in json.load(open(os.path.join(root, 'data', 'phone_block.json'), encoding='utf-8')).get('numbers', []))
+    except Exception: pass
     try:
         for k, v in json.load(open(os.path.join(root, 'data', 'phone_override.json'), encoding='utf-8')).items(): OVR[nname(k)] = v
     except Exception: pass
@@ -95,6 +99,9 @@ def phones_for(name):
     if o:
         base = list(first[0]) if first else []
         first = ([x for x in o + base if is_mob(x)][:2], 'вручную', 'вручную', name) if not first else (list(dict.fromkeys(o + base))[:2], first[1], first[2], first[3])
+    if first and BLOCK:
+        ph = [x for x in first[0] if re.sub(r'\D', '', x) not in BLOCK]
+        first = (ph, first[1], first[2], first[3]) if ph else None
     cache[name] = first
     return first
 amb = {}
