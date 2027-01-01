@@ -6,11 +6,11 @@ HIST = 14       # сколько прошлых дней берём для «о�
 MINH = 5        # меньше стольких дней истории - не проверяем
 
 def _cells(data):
+    """факт по ячейке (префикс, цех): всего и ночь - из списка машин veh (dp в types - это ПЛАН, не факт)"""
     out = {}; names = {}; night = {}
-    for t in data.get('types', []):
-        names[t['p']] = t['name']
-        for dep, v in (t.get('dp') or {}).items():
-            out[(t['p'], dep)] = (v[0] or 0) + (v[1] or 0); night[(t['p'], dep)] = v[1] or 0
+    for t in data.get('types', []): names[t['p']] = t['name']
+    for v in data.get('veh', []):
+        k = (v['p'], v['dep']); out[k] = out.get(k, 0) + (v.get('d') or 0) + (v.get('n') or 0); night[k] = night.get(k, 0) + (v.get('n') or 0)
     return out, names, night
 
 def compute(data, arc):
@@ -51,10 +51,15 @@ def compute(data, arc):
             items.append({'k': 'night', 'p': k[0], 't': names.get(k[0], k[0]), 'dep': k[1], 'now': nn, 'med': 0, 'prev': hnight[0].get(k, 0), 'veh': veh[:6]})
         elif hm >= 2 and nn == 0:
             items.append({'k': 'nogo', 'p': k[0], 't': names.get(k[0], k[0]), 'dep': k[1], 'now': 0, 'med': round(hm), 'prev': hnight[0].get(k, 0)})
+    # сдвиг на 1 в ночи: ячейка стабильна (ночь одинакова все дни истории), а сегодня стало на 1+ больше/меньше
+    for k in keys:
+        nn = nnow.get(k, 0); hn = [h.get(k, 0) for h in hnight]; hm = statistics.median(hn)
+        if hm >= 1 and abs(nn - hm) >= 1 and sum(1 for x in hn if x == hm) >= 0.8 * len(hn) and not any(i['p'] == k[0] and i['dep'] == k[1] for i in items):
+            items.append({'k': 'shift', 'p': k[0], 't': names.get(k[0], k[0]), 'dep': k[1], 'now': nn, 'med': round(hm), 'prev': hnight[0].get(k, 0), 'veh': sorted(v['num'] for v in data.get('veh', []) if v['p'] == k[0] and v['dep'] == k[1] and v.get('n'))[:8]})
     tf = [h for h in (json.load(open(os.path.join(arc, d, 'data.json'), encoding='utf-8')).get('totals', {}).get('fact') for d in days) if h]
     if len(tf) >= MINH:
         mf = statistics.median(tf); nf = data.get('totals', {}).get('fact', 0)
         if abs(nf - mf) >= 25: items.append({'k': 'total', 'now': nf, 'med': round(mf)})
-    order = {'total': 0, 'drop': 1, 'night': 2, 'nogo': 3, 'jump': 4, 'move': 5}
+    order = {'total': 0, 'drop': 1, 'night': 2, 'nogo': 3, 'jump': 4, 'move': 5, 'shift': 6}
     items.sort(key=lambda i: (order[i['k']], -(i.get('med', 0) - i.get('now', 0))))
     return {'v': 1, 'days': len(hist), 'items': items}

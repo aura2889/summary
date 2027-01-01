@@ -829,6 +829,7 @@ table tr.dvr td{border-top:0;padding-top:0}
     it.forEach(function(i){
       if(i.k==='total') h+='<div class="ck"><b>Общий факт '+i.now+'</b> <small>обычно около '+i.med+'. Проверьте, все ли файлы диспетчеров дошли</small></div>';
       else if(i.k==='night') h+='<div class="ck"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: ночь <b class="n">'+i.now+'</b>, обычно ночи нет <small>'+(i.veh&&i.veh.length?'('+i.veh.map(esc).join(', ')+') ':'')+'- возможно, лишняя «н» или «д/н»</small></div>';
+      else if(i.k==='shift') h+='<div class="ck"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: ночь '+i.now+' (обычно '+i.med+', вчера '+i.prev+')'+(i.veh&&i.veh.length?' <small>'+i.veh.map(esc).join(', ')+'</small>':'')+'</div>';
       else if(i.k==='nogo') h+='<div class="ck w"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: ночи нет, обычно ~'+i.med+' <small>(вчера '+i.prev+') - возможно, забыли «н»</small></div>';
       else if(i.k==='drop') h+='<div class="ck"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: сегодня <b class="n">'+i.now+'</b>, обычно ~'+i.med+' <small>(вчера '+i.prev+')</small></div>';
       else h+='<div class="ck w"><b>'+esc(i.dep)+' · '+esc(i.t)+'</b> <small>('+esc(i.p)+')</small>: сегодня <b>'+i.now+'</b>, обычно ~'+i.med+' <small>(вчера '+i.prev+') - резкий рост</small></div>';
