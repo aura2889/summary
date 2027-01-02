@@ -78,7 +78,7 @@ main{padding:12px 12px 40px;max-width:760px;margin:0 auto}
 .seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:3px;margin:4px 0 12px}
 .seg button{flex:1;border:0;background:none;color:var(--muted);border-radius:8px;padding:8px;font:inherit;font-weight:600}
 .seg button.on{background:var(--brand2);color:#fff}
-.seg.s3 button{font-size:13px;padding:8px 2px}.seg.s4 button{font-size:13px;padding:8px 2px}.seg.s5 button{font-size:12.5px;padding:8px 1px}
+.seg.s3 button{font-size:13px;padding:8px 2px}.seg.s4 button{font-size:13px;padding:8px 2px}.seg.s5 button{font-size:12.5px;padding:8px 1px}.seg.s6 button{font-size:11.5px;padding:8px 1px}
 .bdg{display:inline-block;min-width:17px;padding:0 5px;margin-left:3px;border-radius:9px;background:#d92d20;color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:17px}
 .ck{border:1px solid var(--line);border-left:5px solid #d92d20;border-radius:10px;background:var(--card);padding:9px 12px;margin:0 0 8px;font-size:14px;line-height:1.4}
 .ck.w{border-left-color:#e0a800}.ck.m{border-left-color:var(--muted)}.ck small{color:var(--muted)}.ck b.n{color:#d92d20}
@@ -108,7 +108,7 @@ main{padding:12px 12px 40px;max-width:760px;margin:0 auto}
 .xl thead th:nth-child(1),.xl thead th:nth-child(2){z-index:5;background:var(--brand)}
 .xl td.u{color:var(--ok);font-size:11px;font-weight:700;height:15px;padding-top:1px;padding-bottom:0;border-bottom:0}
 .xlw.xw{display:block;max-width:820px}.xlw.xw .xl{min-width:100%}.xl th.pl,.xl td.pl{min-width:0}.xl.xs th:nth-child(1),.xl.xs td.nm{position:sticky;left:0;min-width:92px;width:92px;max-width:92px;padding:3px 4px;z-index:2;border-right:2px solid var(--line)}.xl.xs th:nth-child(2){left:auto;min-width:0;width:auto;max-width:none;position:sticky;top:0}.xl tr.blk td.sep{border-top:2px solid var(--line)}
-@media (min-width:760px){.seg.s3{max-width:620px}.seg.s4{max-width:720px}.seg.s5{max-width:860px}}
+@media (min-width:760px){.seg.s3{max-width:620px}.seg.s4{max-width:720px}.seg.s5{max-width:860px}.seg.s6{max-width:980px}}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .card h3{margin:0 0 8px;font-size:15px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
@@ -306,7 +306,7 @@ table tr.dvr td{border-top:0;padding-top:0}
 </head>
 <body>
 <header>
-  <div class="row"><h1>Выход ТС</h1><div class="date" id="date">загрузка…</div><button id="xvBtn" type="button" style="margin-left:8px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.15);color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer">✦ Новый вид</button></div>
+  <div class="row"><h1>Выход ТС</h1><div class="date" id="date">загрузка…</div></div>
   <div class="kpis" id="kpis"></div>
   <div class="tabs">
     <button class="tab on" data-top="all">Для всех</button>
@@ -812,9 +812,71 @@ table tr.dvr td{border-top:0;padding-top:0}
     if(ck.length)h+='<div class="ak-s" style="margin:8px 0"><b>По автоколоннам:</b> '+ck.map(function(k){return '<span>АК '+k+': '+(c[k][0]+c[k][1])+'</span>'}).join('')+'</div>';
     return h;
   }
+  /* ---------- Для ЦИТС -> История: факт по дням для префикса, внутри - по цехам ---------- */
+  var HST=null, hstTry=0, hwin=14, hp='';
+  function hstLoad(){if(HST||hstTry)return;hstTry=1;getJ('history.json').then(function(d){HST=d;if(DATA)render()}).catch(function(){hstTry=0})}
+  function hMed(a){a=a.filter(function(x){return x!=null}).sort(function(p,q){return p-q});return a.length?a[Math.floor(a.length/2)]:0}
+  function hCell(v,m){if(!v)return '<td class="km kd"><small>·</small></td>';var c=v[0]<m?'neg':(v[0]>m?'pos':'');return '<td class="km '+c+'" style="text-align:center">'+v[0]+(v[1]?'<small>/'+v[1]+'</small>':'')+'</td>'}
+  function citsHist(){
+    if(!HST){hstLoad();return '<div class="empty">Загрузка истории…</div>'}
+    var ds=HST.dates, e=ds.indexOf(DATA.date); if(e<0)e=ds.length-1;
+    var n=Math.min(hwin,e+1), from=e-n+1, cols=ds.slice(from,e+1);
+    var h=seg('data-hw',[['7','7 дн.'],['14','14 дн.'],['17','17 дн.'],['30','30 дн.']],String(hwin));
+    var th='<th>'+cols.map(function(d){return dm(d).slice(0,5)}).join('</th><th>')+'</th>';
+    if(hp&&HST.types[hp]){
+      var T=HST.types[hp], v=T.v.slice(from,e+1), f=v.map(function(x){return x?x[0]:null});
+      h+='<button class="pqb" data-hp="" style="margin:6px 0;width:auto;padding:6px 12px">‹ все префиксы</button>';
+      h+='<div class="sbh" style="margin-top:6px">'+esc(hp)+' · '+esc(T.n)+' <em>- сколько вышло по дням, за '+cols.length+' дн.</em></div>';
+      h+='<div class="xlw xw xp"><table class="xl xs xg"><thead><tr><th>Всего</th>'+th+'</tr></thead><tbody>'+
+        '<tr class="blk"><td class="nm"><b>Факт</b></td>'+v.map(function(x){return hCell(x?[x[0],0]:null,hMed(f))}).join('')+'</tr>'+
+        '<tr class="blk"><td class="nm">день</td>'+v.map(function(x){return '<td class="km kd" style="text-align:center">'+(x?x[1]:'·')+'</td>'}).join('')+'</tr>'+
+        '<tr class="blk"><td class="nm">ночь</td>'+v.map(function(x){return '<td class="km kd" style="text-align:center">'+(x?x[2]:'·')+'</td>'}).join('')+'</tr></tbody></table></div>';
+      var deps=Object.keys(T.d).filter(function(k){return T.d[k].slice(from,e+1).some(function(x){return x&&x[0]})}).sort(function(a,b){var x=T.d[a][e],y=T.d[b][e];return ((y?y[0]:0)-(x?x[0]:0))||a.localeCompare(b,'ru')});
+      h+='<div class="pw">По цехам: сколько машин вышло. В ячейке - всего, после «/» - из них ночью. <span class="neg">Красным</span> - меньше обычного для этого цеха (медиана за период), <span class="pos">зелёным</span> - больше: так видно, где расхождения повторяются.</div>';
+      h+='<div class="xlw xw xp"><table class="xl xs xg"><thead><tr><th>Цех</th>'+th+'</tr></thead><tbody>'+deps.map(function(k){var a=T.d[k].slice(from,e+1),m=hMed(a.map(function(x){return x?x[0]:0}));return '<tr class="blk"><td class="nm">'+ed(k)+'</td>'+a.map(function(x){return hCell(x||[0,0],m)}).join('')+'</tr>'}).join('')+'</tbody></table></div>';
+      return h;
+    }
+    var ps=Object.keys(HST.types).filter(function(p){return HST.types[p].v.slice(from,e+1).some(function(x){return x&&x[0]})}).sort(function(a,b){return parseFloat(a)-parseFloat(b)||(a<b?-1:1)});
+    h+='<div class="pw">Факт по дням: сколько машин реально вышло (плана здесь нет). Нажмите на префикс - увидите по цехам и датам, где расхождения. Цветом - отличие от обычного значения (медианы за период).</div>';
+    h+='<div class="xlw xw xp"><table class="xl xs xg"><thead><tr><th>Преф.</th><th>Тип</th>'+th+'</tr></thead><tbody>'+ps.map(function(p){var T=HST.types[p],a=T.v.slice(from,e+1),m=hMed(a.map(function(x){return x?x[0]:null}));
+      return '<tr class="xr blk" data-hp="'+esc(p)+'"><td class="pref">'+esc(p)+'</td><td class="nm">'+esc(T.n)+' ›</td>'+a.map(function(x){return hCell(x?[x[0],x[2]]:null,m)}).join('')+'</tr>'}).join('')+'</tbody></table></div>';
+    return h;
+  }
+  /* ---------- План по цехам -> Пикапы: где можно сократить (13 - с водителем, 13.1 - самовождение) ---------- */
+  var PKP=null, pkTry=0, pkn=4200;
+  function pkLoad(){if(PKP||pkTry)return;pkTry=1;getJ('pickups.json').then(function(d){PKP=d;if(DATA)render()}).catch(function(){pkTry=0})}
+  function pkCuts(norm){
+    var by={},out=[],per=[];PKP.rows.forEach(function(r){if(r.p==='13'&&r.km!=null)(by[r.dep]=by[r.dep]||[]).push(r)});
+    function ow(r){return (r.o==='Мобил'||r.o==='MetaCortex')?0:-300}
+    Object.keys(by).forEach(function(dep){
+      var a=by[dep],n=a.length,t=a.reduce(function(s,x){return s+x.km},0),need=Math.max(1,Math.ceil(t/norm)),idle=a.filter(function(x){return x.cls==='стоит'}).length,k=Math.max(idle,n>1?Math.min(n-need,Math.floor(n/4)):0);k=n>1?Math.min(k,n-1):0;
+      var pick=a.slice().sort(function(x,y){return ((x.km>PKP.idle)-(y.km>PKP.idle))||((x.km+ow(x))-(y.km+ow(y)))||((x.y||0)-(y.y||0))}).slice(0,k);
+      pick.forEach(function(x){x._why=x.cls==='стоит'?'почти не ездит (≤'+PKP.idle+' км за месяц)':'малый пробег цеха: в среднем '+fmtKm(Math.round(t/n))+' км на машину';out.push(x)});
+      per.push({dep:dep,n:n,k:k,avg:Math.round(t/n)});
+    });
+    per.sort(function(a,b){return b.k-a.k||b.n-a.n});return {all:out,per:per};
+  }
+  function pkRow(x,why){
+    var F=(DRV&&DRV.fleet)||{},fl=F[x.num]||{},L=DRV&&DRV.map&&DRV.map[x.num],dn=(L||[]).map(function(d){return shortFio(d.n)}).join(', ');
+    return '<tr class="blk"><td class="ow">'+esc((x.o||'').replace('ATS','АТС'))+'</td><td class="nm">'+esc(x.num)+'</td><td class="mc">'+esc(fl.m||'')+'</td><td class="mc" style="text-align:center">'+(x.y||'')+'</td><td class="km kd">'+(x.odo==null?'':fmtKm(x.odo))+'</td><td class="km">'+(x.km==null?'<small>нет данных</small>':fmtKm(x.km))+'</td><td class="mc">'+ed(x.dep)+'</td><td class="mc dr">'+(x.p==='13.1'?'самовождение':esc(dn))+'</td>'+(why===undefined?'':'<td class="mc">'+esc(why)+'</td>')+'</tr>';
+  }
+  function pkHead(last){return '<thead><tr><th>Владелец</th><th>Госномер</th><th>Марка</th><th>Год вып.</th><th>Общий пробег, км</th><th>Пробег окт., км</th><th>Цех</th><th>Водитель</th>'+(last?'<th>'+last+'</th>':'')+'</tr></thead>'}
+  function citsPk(){
+    if(!PKP){pkLoad();return '<div class="empty">Загрузка анализа пикапов…</div>'}
+    var P=PKP,R=P.rows,r13=R.filter(function(r){return r.p==='13'}),r131=R.filter(function(r){return r.p==='13.1'}),c=pkCuts(pkn),idle=r13.filter(function(r){return r.cls==='стоит'});
+    var tn=c.per.reduce(function(s,p){return s+p.n},0);
+    var h='<div class="pq" style="grid-template-columns:repeat('+P.sens.length+',minmax(0,1fr))">'+P.sens.map(function(s){return '<button class="pqb'+(pkn===s.norm?' on':'')+'" data-pkn="'+s.norm+'">'+fmtKm(s.norm)+' км</button>'}).join('')+'</div>';
+    h+='<div class="empty" style="padding:6px;text-align:left"><small>Анализ пикапов по пробегу за октябрь 2026 г. (данные статичные). Выход в сводке почти у всех пикапов каждый день, поэтому решение принимается по пробегу. Верхние кнопки - норма загрузки, км в месяц на одну машину с водителем: чем выше норма, тем больше можно сократить (средняя загрузка парка - '+fmtKm(P.q13.med)+' км). Сначала убираются почти не ездящие, затем с наименьшим пробегом; свои машины раньше арендных; в цехе остаётся не менее 3/4 машин и минимум одна. Самовождение (13.1) не сокращаем: у этих машин нет водителя, они закреплены за сотрудниками.</small></div>';
+    h+='<div class="sbh" style="margin-top:6px">В сводке пикапов: '+R.length+' <em>- с водителем (13): '+r13.length+', самовождение (13.1): '+r131.length+'. При норме '+fmtKm(pkn)+' км можно сократить '+c.all.length+' с водителем; почти не ездят (≤'+P.idle+' км): '+idle.length+'</em></div>';
+    h+='<div class="ph">С водителем (13): по цехам <small>только цеха, где есть что сократить</small></div><div class="xlw xw xp"><table class="xl xs xg"><thead><tr><th>Цех</th><th>Машин сейчас</th><th>Сократить</th><th>Останется</th><th>Ср. пробег, км</th></tr></thead><tbody>'+c.per.filter(function(p){return p.k}).map(function(p){return '<tr class="blk"><td class="nm">'+ed(p.dep)+'</td><td class="km">'+p.n+'</td><td class="km neg">−'+p.k+'</td><td class="km">'+(p.n-p.k)+'</td><td class="km kd">'+fmtKm(p.avg)+'</td></tr>'}).join('')+'<tr><td><b>Итого</b></td><td class="km"><b>'+tn+'</b></td><td class="km neg"><b>−'+c.all.length+'</b></td><td class="km"><b>'+(tn-c.all.length)+'</b></td><td></td></tr></tbody></table></div>';
+    h+='<div class="ph">Кандидаты на сокращение (13)</div><div class="xlw xw xp"><table class="xl xs xg">'+pkHead('Причина')+'<tbody>'+c.all.sort(function(a,b){return a.km-b.km}).map(function(x){return pkRow(x,x._why)}).join('')+'</tbody></table></div>';
+    h+='<div class="ph">Самовождение (13.1): почти не используются <small>не сокращаем, смотреть - можно ли передать другому сотруднику цеха</small></div><div class="xlw xw xp"><table class="xl xs xg">'+pkHead()+'<tbody>'+P.watch131.map(function(x){return pkRow(x)}).join('')+'</tbody></table></div>';
+    if(P.old&&P.old.length)h+='<div class="ph">Свои старые (замена или списание) <small>2015 год и старше или одометр от 450 тыс. км</small></div><div class="xlw xw xp"><table class="xl xs xg">'+pkHead()+'<tbody>'+P.old.map(function(x){return pkRow(x)}).join('')+'</tbody></table></div>';
+    return h;
+  }
   function citsPlan(){
     if(!PLAN){planLoad();return '<div class="empty">Загрузка плана…</div>'}
-    return seg('data-cps',[['shop','По цехам'],['pre','По префиксам'],['mil','Пробег окт. 2026']],cps)+(cps==='shop'?citsPlanShop():cps==='mil'?citsMil():citsPlanPre());
+    return seg('data-cps',[['shop','По цехам'],['pre','По префиксам'],['mil','Пробег окт. 2026'],['pk','Пикапы']],cps)+(cps==='shop'?citsPlanShop():cps==='mil'?citsMil():cps==='pk'?citsPk():citsPlanPre());
   }
 
   function xlDev(v){return v?'<span class="'+(v<0?'neg':'pos')+'">'+(v>0?'+':'')+v+'</span>':''}
@@ -862,13 +924,13 @@ table tr.dvr td{border-top:0;padding-top:0}
     return h+'</tbody></table></div><div class="empty" style="padding:6px;text-align:left"><small>Все типы техники по цехам (факт). День+ночь=всего. Нажмите на число - увидите машины; на минус - причину; на Оқу - машины в обучении.</small></div>';
   }
   /* ---------- Проверка расхождений (анализ свода: вероятные ошибки диспетчеров) ---------- */
-  function chkN(){var c=DATA&&DATA.chk;return c?c.items.filter(function(i){return i.k!=='move'&&i.k!=='newdept'}).length:0}
+  function chkN(){var c=DATA&&DATA.chk;return c?c.items.filter(function(i){return i.k!=='move'&&i.k!=='newdept'&&i.p!=='13'&&i.p!=='13.1'}).length:0}
   function citsChk(){
     var c=DATA.chk;
     if(!c) return '<div class="empty">Для этого дня проверка не считалась</div>';
     if(!c.days) return '<div class="empty">Мало прошлых дней для сравнения</div>';
     var h='<div class="pw">Сравнение с обычным значением за последние '+c.days+' дн. (медиана) по каждой ячейке «цех × тип техники». Новые отделы здесь не показываются - они видны жёлтыми ячейками. Если так и должно быть (например, технику перевели) - ничего делать не нужно.</div>';
-    var it=c.items.filter(function(i){return i.k!=='move'&&i.k!=='newdept'}), mv=c.items.filter(function(i){return i.k==='move'});
+    var it=c.items.filter(function(i){return i.k!=='move'&&i.k!=='newdept'&&i.p!=='13'&&i.p!=='13.1'}), mv=c.items.filter(function(i){return i.k==='move'&&i.p!=='13'&&i.p!=='13.1'});
     if(!it.length) h+='<div class="ck w" style="border-left-color:#16a34a">Существенных расхождений не найдено ✓</div>';
     it.forEach(function(i){
       if(i.k==='total') h+='<div class="ck"><b>Общий факт '+i.now+'</b> <small>обычно около '+i.med+'. Проверьте, все ли файлы диспетчеров дошли</small></div>';
@@ -885,7 +947,7 @@ table tr.dvr td{border-top:0;padding-top:0}
   }
   function citsBody(){
     var D=DATA.daily;
-    var ckn=chkN(),h=seg('data-csub',[['type','По технике'],['dep','План по цехам'],['pc','Для ПК'],['all','Все'],['chk','Проверка'+(ckn?'<i class="bdg">'+ckn+'</i>':'')]],csub).replace('class="seg"','class="seg s5"');
+    var ckn=chkN(),h=seg('data-csub',[['type','По технике'],['dep','План по цехам'],['pc','Для ПК'],['all','Все'],['chk','Проверка'+(ckn?'<i class="bdg">'+ckn+'</i>':'')],['hist','История']],csub).replace('class="seg"','class="seg s6"');
     if(cq.trim()) return h+viewSearch(cq.trim(),[],true);
     if(csub==='type'){
       h+='<div class="pq" style="grid-template-columns:repeat('+(D.rows.length>10?Math.ceil(D.rows.length/2):D.rows.length)+',minmax(0,1fr))">'+D.rows.map(function(r,ri){return '<button class="pqb" data-cgo="'+ri+'">'+esc(r.p||PBYN[r.name]||'?')+'</button>'}).join('')+'</div>';
@@ -913,6 +975,8 @@ table tr.dvr td{border-top:0;padding-top:0}
       h+=citsPC();
     }else if(csub==='chk'){
       h+=citsChk();
+    }else if(csub==='hist'){
+      h+=citsHist();
     }else if(csub==='all'){
       h+=citsAll();
     }else{
@@ -1487,9 +1551,7 @@ table tr.dvr td{border-top:0;padding-top:0}
     }
         if(keepQ){var el=$('#q')||$('#rq')||$('#dq')||$('#cq');if(el){el.focus();el.setSelectionRange(kq.length,kq.length)}}
     xlBtns();
-    if(window.XV&&window.XV.on)window.XV.draw({DATA:DATA,DRV:DRV,cur:curDay});
   }
-  window.__xvCtx=function(){return{DATA:DATA,DRV:DRV,cur:curDay}};
   /* ---------- «Скопировать в Excel»: кнопка над каждой таблицей ---------- */
   function pqVars(){      // высота закреплённых префиксов и первой строки шапки таблицы - для закрепления шапки при прокрутке страницы
     var q=document.querySelector('.pq'), r=document.querySelector('.xg thead tr'), z=window.innerWidth>=900?1.4:1, d=document.documentElement.style;
@@ -1700,7 +1762,7 @@ table tr.dvr td{border-top:0;padding-top:0}
       if(!open){showPop(pl);$('#pop').dataset.for=pl.dataset.i;track('окно водителя')}else $('#pop').dataset.for='';return}
     if(!e.target.closest('#pop')) hidePop();
     if(e.target.closest('[data-dl]')) return;
-    var t=e.target.closest('[data-top],[data-sub],[data-csub],[data-dep],[data-shift],[data-disp],[data-nsub],[data-nak],[data-npref],[data-psub],[data-pd],[data-pfl],[data-tsub],[data-cpf],[data-cmf],[data-cps],[data-cpd],[data-psk]'); if(!t) return;
+    var t=e.target.closest('[data-top],[data-sub],[data-csub],[data-dep],[data-shift],[data-disp],[data-nsub],[data-nak],[data-npref],[data-psub],[data-pd],[data-pfl],[data-tsub],[data-cpf],[data-cmf],[data-cps],[data-cpd],[data-psk],[data-hw],[data-hp],[data-pkn]'); if(!t) return;
     if(t.dataset.top){
       top=t.dataset.top;track('вкладка/'+top);
       document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.top===top)});
@@ -1717,6 +1779,9 @@ table tr.dvr td{border-top:0;padding-top:0}
     else if(t.dataset.csub){csub=t.dataset.csub;goAll=csub==='all'}
     else if(t.dataset.cps){cps=t.dataset.cps;track('План по цехам/'+cps)}
     else if(t.dataset.cmf!==undefined){var _m=t.dataset.cmf;if(!_m)milS=[];else{var _j=milS.indexOf(_m);if(_j>-1)milS.splice(_j,1);else milS.push(_m)}cps='mil'}
+    else if(t.dataset.hw){hwin=+t.dataset.hw}
+    else if(t.dataset.hp!==undefined){hp=t.dataset.hp;window.scrollTo(0,0)}
+    else if(t.dataset.pkn){pkn=+t.dataset.pkn}
     else if(t.dataset.cpd!==undefined){cpd=t.dataset.cpd}
     else if(t.dataset.psk!==undefined){psk=t.dataset.psk}
     else if(t.dataset.cpf!==undefined){var _p=t.dataset.cpf;if(!_p)cpS=[];else{var _i=cpS.indexOf(_p);if(_i>-1)cpS.splice(_i,1);else cpS.push(_p)}if(cps!=='pre')cps='pre'}
@@ -1988,17 +2053,6 @@ table tr.dvr td{border-top:0;padding-top:0}
     if(ix>=0&&ix<DATES.length) goDay(DATES[ix]);
   });
   load(); loadDates();
-})();
-</script>
-<script>
-/* переключатель «Новый вид»: файлы xv.css / xv.js подгружаются только при включении, обычный вид не меняется */
-(function(){
-  var b=document.getElementById('xvBtn');if(!b)return;var loaded=false;
-  function start(){if(window.XV&&loaded){window.XV.enable();return}
-    var l=document.createElement('link');l.rel='stylesheet';l.href='xv.css?'+Date.now();document.head.appendChild(l);
-    var s=document.createElement('script');s.src='xv.js?'+Date.now();s.onload=function(){loaded=true;window.XV.enable()};document.body.appendChild(s)}
-  b.addEventListener('click',start);
-  try{if(localStorage.getItem('xv')==='1')start()}catch(e){}
 })();
 </script>
 </body>

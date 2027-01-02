@@ -3,6 +3,7 @@
 import os, json, statistics
 
 HIST = 14       # сколько прошлых дней берём для «обычного» значения (медиана)
+SKIP = ('13', '13.1')   # пикапы не проверяем: расхождений по ним всегда много
 MINH = 5        # меньше стольких дней истории - не проверяем
 
 def _cells(data):
@@ -10,6 +11,7 @@ def _cells(data):
     out = {}; names = {}; night = {}
     for t in data.get('types', []): names[t['p']] = t['name']
     for v in data.get('veh', []):
+        if v['p'] in SKIP: continue
         k = (v['p'], v['dep']); out[k] = out.get(k, 0) + (v.get('d') or 0) + (v.get('n') or 0); night[k] = night.get(k, 0) + (v.get('n') or 0)
     return out, names, night
 
